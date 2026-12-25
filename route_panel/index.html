@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clash 分流台</title>
+  <link rel="stylesheet" href="/panel.css">
+  <script defer src="/panel.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-symbol" aria-hidden="true">⇄</span><span>Clash 分流台</span></div>
+    <nav class="tabs" aria-label="主视图">
+      <a href="#connections" id="nav-connections" aria-current="page">连接看板</a>
+      <a href="#rules" id="nav-rules">分流规则</a>
+    </nav>
+    <div class="core-tools">
+      <span class="core-status"><span class="dot" id="core-dot" aria-hidden="true"></span><span id="core-status">正在连接</span></span>
+      <button type="button" class="button plain" id="show-proxy">代理出口</button>
+    </div>
+  </header>
+
+  <div class="app-layout" id="connections">
+    <aside class="sidebar" aria-label="看板和关注目标">
+      <section class="side-section">
+        <header class="side-heading">
+          <h2>看板</h2>
+          <button type="button" class="icon" id="add-board" aria-label="新建看板" title="把当前搜索和筛选保存为看板" disabled>＋</button>
+        </header>
+        <div id="boards" class="boards">
+          <button type="button" class="board active" aria-current="true" disabled>总览</button>
+        </div>
+      </section>
+
+      <section class="side-section watches">
+        <header class="side-heading">
+          <h2>关注目标 <span>15 分钟</span></h2>
+          <button type="button" class="icon" id="add-pin" aria-label="添加关注目标" title="添加域名或 IP" disabled>＋</button>
+        </header>
+        <div id="watch-list" class="watch-list"></div>
+      </section>
+    </aside>
+
+    <main class="dashboard">
+      <header class="page-heading">
+        <div class="heading-group">
+          <h1 id="board-title">总览</h1>
+          <button type="button" class="icon manage" id="manage-board" aria-label="管理看板" title="重命名或删除看板" hidden>···</button>
+          <button type="button" class="button plain small" id="save-board-filter" hidden>保存筛选</button>
+        </div>
+        <div class="snapshot">
+          <div class="snapshot-readout">
+            <div id="snapshot-time" class="snapshot-time">正在建立快照</div>
+            <div class="secondary-text" id="pending-count">正在连接记录器</div>
+          </div>
+          <button type="button" class="button primary" id="refresh-view">更新快照</button>
+        </div>
+      </header>
+
+      <section class="summary" aria-label="快照统计">
+        <button type="button" class="summary-total metric" data-route="all" aria-pressed="true">
+          <span>目标数 <strong id="count-targets">–</strong></span>
+          <span>事件数 <strong id="count-events">–</strong></span>
+        </button>
+        <div class="summary-routes">
+          <div class="segments" id="segments" aria-hidden="true">
+            <i class="direct"></i><i class="vpn"></i><i class="other"></i><i class="failed"></i>
+          </div>
+          <div class="metrics">
+            <button type="button" class="metric" data-route="direct" aria-pressed="false"><i class="key direct"></i>直连 <strong id="count-direct">–</strong></button>
+            <button type="button" class="metric" data-route="vpn" aria-pressed="false"><i class="key vpn"></i>VPN <strong id="count-vpn">–</strong></button>
+            <button type="button" class="metric" data-route="other" aria-pressed="false"><i class="key other"></i>未确认 <strong id="count-other">–</strong></button>
+            <button type="button" class="metric" data-route="failed" aria-pressed="false"><i class="key failed"></i>失败 <strong id="count-failed">–</strong></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="target-panel" aria-label="连接目标列表">
+        <form class="filters" id="filters">
+          <div class="search-row">
+            <div class="searchbox">
+              <input type="search" name="q" id="history-search" aria-label="搜索连接" aria-keyshortcuts="/" maxlength="240"
+                placeholder="搜索域名、IP、节点或命中规则" autocomplete="off" spellcheck="false">
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+            <button type="button" class="button plain small" id="show-search-help" aria-label="搜索语法">语法</button>
+          </div>
+          <div class="filter-options">
+            <select id="minutes" name="minutes" aria-label="时间范围">
+              <option value="15">最近 15 分钟</option>
+              <option value="60" selected>最近 1 小时</option>
+              <option value="1440">最近 24 小时</option>
+              <option value="10080">最近 7 天</option>
+            </select>
+            <select id="preset" name="preset" aria-label="目标范围">
+              <option value="all">全部范围</option>
+              <option value="mail">邮件</option>
+              <option value="bilibili">B 站</option>
+              <option value="google">Google</option>
+            </select>
+            <select id="route-filter" name="route" aria-label="分流结果">
+              <option value="all">全部出口</option>
+              <option value="direct">直连</option>
+              <option value="vpn">VPN</option>
+              <option value="other">未确认出口</option>
+              <option value="failed">连接失败</option>
+            </select>
+            <select id="sort" name="sort" aria-label="排序方式">
+              <option value="recent">最近活跃</option>
+              <option value="volume">事件最多</option>
+              <option value="failures">失败最多</option>
+            </select>
+            <label class="checkbox"><input type="checkbox" id="noise" name="noise">显示已识别 DNS</label>
+          </div>
+        </form>
+        <div class="table-scroll" id="target-scroll">
+          <table class="targets">
+            <thead><tr><th scope="col">目标</th><th scope="col">事件</th><th scope="col">直连</th><th scope="col">VPN</th><th scope="col">未确认</th><th scope="col">失败</th><th scope="col">最近</th></tr></thead>
+            <tbody id="targets-body"></tbody>
+          </table>
+          <p id="targets-empty" class="empty">正在读取连接记录…</p>
+        </div>
+        <footer class="list-footer">
+          <span id="page-range"></span>
+          <div class="pagination">
+            <button type="button" class="button plain small" id="view-prev" disabled>上一页</button>
+            <button type="button" class="button plain small" id="view-next" disabled>下一页</button>
+          </div>
+        </footer>
+      </section>
+      <div id="coverage" class="coverage"></div>
+    </main>
+  </div>
+
+  <main class="rule-page" id="rules" hidden>
+    <header class="page-heading">
+      <div><h1>全局规则</h1><p class="secondary-text" id="rule-count">从上到下匹配</p></div>
+      <div class="page-actions">
+        <button type="button" class="button plain" id="add-rule" disabled>添加规则</button>
+        <button type="button" class="button primary" id="save-rules" disabled>保存规则</button>
+      </div>
+    </header>
+    <div class="rule-status" id="rule-status" role="status">正在读取全局脚本</div>
+    <section class="rule-panel" aria-label="规则列表">
+      <div class="rule-tools"><input id="rule-search" type="search" aria-label="搜索规则" aria-keyshortcuts="/" placeholder="搜索名称、域名或进程" autocomplete="off"></div>
+      <div class="rule-list" id="rule-list"></div>
+      <footer class="list-footer rule-actions">
+        <a href="/api/script" class="button plain small" download="Clash-全局扩展脚本.js">下载脚本</a>
+        <button type="button" class="button plain small" id="open-verge" data-open-verge>打开 Clash Verge ↗</button>
+      </footer>
+    </section>
+  </main>
+
+  <dialog id="proxy-dialog" class="dialog-form" aria-labelledby="proxy-title">
+    <header class="dialog-heading"><h2 id="proxy-title">代理出口</h2><button type="button" class="icon" data-close="proxy-dialog" aria-label="关闭">×</button></header>
+    <p class="callout" id="proxy-warning" hidden></p>
+    <section class="proxy-group">
+      <label for="node-default">订阅默认节点</label>
+      <span class="secondary-text" id="group-default"></span>
+      <select id="node-default" disabled><option value="">暂无选项</option></select>
+    </section>
+    <section class="proxy-group">
+      <label for="node-personal">个人规则 VPN 节点</label>
+      <span class="secondary-text" id="group-personal"></span>
+      <select id="node-personal" disabled><option value="">暂无选项</option></select>
+    </section>
+    <footer class="dialog-actions"><button type="button" class="button plain" data-open-verge>打开 Clash Verge ↗</button></footer>
+  </dialog>
+
+  <dialog id="target-dialog" class="detail" aria-labelledby="target-title">
+    <header class="detail-heading">
+      <div><h2 id="target-title" class="mono"></h2><p id="target-context" class="secondary-text"></p></div>
+      <div class="page-actions">
+        <button type="button" class="button plain" id="target-focus">在看板中定位</button>
+        <button type="button" class="button plain" id="target-pin" disabled>关注目标</button>
+        <button type="button" class="icon" data-close="target-dialog" aria-label="关闭">×</button>
+      </div>
+    </header>
+    <div id="target-counts" class="detail-counts"></div>
+    <div class="detail-controls">
+      <div class="toggle-switch" aria-label="记录查看方式">
+        <button type="button" id="show-paths" aria-pressed="true">合并路径</button>
+        <button type="button" id="show-events" aria-pressed="false">逐条记录</button>
+      </div>
+    </div>
+    <div id="target-scroll-detail" class="detail-scroll">
+      <p id="detail-empty" class="empty">正在读取目标记录…</p>
+      <table class="path-table" id="paths-table" hidden>
+        <thead><tr><th scope="col">端口</th><th scope="col">结果 / 出口</th><th scope="col">命中规则</th><th scope="col">事件</th><th scope="col">最近</th></tr></thead>
+        <tbody id="paths-body"></tbody>
+      </table>
+      <table class="path-table" id="events-table" hidden>
+        <thead><tr><th scope="col">端口</th><th scope="col">结果 / 出口</th><th scope="col">命中规则</th><th scope="col">时间</th></tr></thead>
+        <tbody id="events-body"></tbody>
+      </table>
+    </div>
+    <footer class="list-footer" id="events-footer" hidden>
+      <span id="event-range"></span>
+      <div class="pagination">
+        <button type="button" class="button plain small" id="event-prev" disabled>上一页</button>
+        <button type="button" class="button plain small" id="event-next" disabled>下一页</button>
+      </div>
+    </footer>
+  </dialog>
+
+  <dialog id="board-dialog" class="dialog-form" aria-labelledby="board-dialog-title">
+    <form id="board-form">
+      <header class="dialog-heading"><h2 id="board-dialog-title">新建看板</h2><button type="button" class="icon" data-close="board-dialog" aria-label="关闭">×</button></header>
+      <p class="secondary-text" id="board-dialog-help">保存当前的搜索、时间和筛选条件。</p>
+      <label for="board-name">看板名称</label>
+      <input type="text" id="board-name" autofocus maxlength="40" required>
+      <footer class="dialog-actions split">
+        <button type="button" class="button danger" id="delete-board" hidden>删除看板</button>
+        <button type="submit" class="button primary" id="accept-board">创建看板</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="pin-dialog" class="dialog-form" aria-labelledby="pin-title">
+    <form id="pin-form">
+      <header class="dialog-heading"><h2 id="pin-title">添加关注目标</h2><button type="button" class="icon" data-close="pin-dialog" aria-label="关闭">×</button></header>
+      <label for="pin-host">域名或 IP</label>
+      <input type="text" id="pin-host" autofocus maxlength="253" required placeholder="例如 imap.gmail.com" autocomplete="off" spellcheck="false">
+      <footer class="dialog-actions"><button type="submit" class="button primary" id="accept-pin">添加关注</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="search-help" class="dialog-form" aria-labelledby="search-help-title">
+    <header class="dialog-heading"><h2 id="search-help-title">搜索语法</h2><button type="button" class="icon" data-close="search-help" aria-label="关闭">×</button></header>
+    <p class="secondary-text">关键词匹配目标、节点和规则，用空格组合多个条件。也可粘贴完整网址。</p>
+    <dl class="search-examples">
+      <dt><code>host:imap.gmail.com</code></dt><dd>定位到精确目标</dd>
+      <dt><code>domain:gmail.com port:993</code></dt><dd>域名及子域名，并指定端口</dd>
+      <dt><code>rule:DomainSuffix</code></dt><dd>按命中规则查找</dd>
+      <dt><code>node:"台湾家宽 02"</code></dt><dd>按节点查找，名称含空格时加引号</dd>
+    </dl>
+  </dialog>
+
+  <dialog id="editor" class="dialog-form" aria-labelledby="editor-title">
+    <form id="rule-form">
+      <header class="dialog-heading"><h2 id="editor-title">添加规则</h2><button type="button" class="icon" data-close="editor" aria-label="关闭">×</button></header>
+      <label for="rule-label">名称</label><input id="rule-label" autofocus maxlength="60" required placeholder="例如：学校图书馆">
+      <label for="rule-kind">匹配方式</label><select id="rule-kind"><option value="suffix">域名及其子域名</option><option value="domain">精确域名</option><option value="process">进程名</option></select>
+      <label for="rule-value">匹配值</label><input id="rule-value" maxlength="253" required placeholder="example.com" spellcheck="false">
+      <label for="rule-route">出口</label><select id="rule-route"><option value="direct">直连</option><option value="vpn">VPN</option></select>
+      <label class="checkbox"><input type="checkbox" id="rule-enabled" checked>启用</label>
+      <footer class="dialog-actions split">
+        <button type="button" class="button danger" id="delete-rule">删除规则</button>
+        <button class="button primary" type="submit" id="accept-rule">添加到列表</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+</body>
+</html>

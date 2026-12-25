@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>HomeGateway</title>
+  <defs>
+    <linearGradient id="bg" x1="56" y1="24" x2="450" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3594FF"/><stop offset=".52" stop-color="#416FF0"/><stop offset="1" stop-color="#7953D9"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="120" y1="80" x2="365" y2="438" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity=".2"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="15" y="15" width="482" height="482" rx="100" stroke="url(#shine)" stroke-width="2"/>
+  <path d="M116 229 256 112l140 117" stroke="white" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M143 236v139c0 14 11 25 25 25h176c14 0 25-11 25-25V236" stroke="white" stroke-width="25" stroke-linecap="round"/>
+  <path d="M256 358v-78m0 31h-58v-29m58 29h58v-29" stroke="white" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="198" cy="270" r="18" fill="#BAF7F2"/>
+  <circle cx="256" cy="253" r="18" fill="white"/>
+  <circle cx="314" cy="270" r="18" fill="#BAF7F2"/>
+</svg>
